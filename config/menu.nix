@@ -10,7 +10,12 @@
 
           hugo_links = function()
           	local cmd = {"find"}
-          	local docs_path = require('project').get_project_root() .. "/docs/content"
+          	local root = project_root()
+          	if not root then
+          	    print("Project root not found.")
+          	    return
+          	end
+          	local docs_path = root .. "/docs/content"
           	table.insert(cmd, docs_path)
           	table.insert(cmd, "-name")
           	table.insert(cmd, "*.md")
@@ -193,24 +198,9 @@
                 vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
               end
 
-              commands["cwd to project"]  = function() 
-                local root, lsp_or_method = require('project').get_project_root()
-                if root then
-                    vim.cmd('cd ' .. root)
-                    print('Changed directory to project root: ' .. root .. ' (' .. lsp_or_method .. ')')
-                else
-                    print('Project root not found.')
-                end
-              end
-              commands["cwd to file"] = function()
-                local filepath = vim.fn.expand('%:p:h')
-                if filepath ~= "" then
-                    vim.cmd('cd ' .. filepath)
-                    print('Changed directory to file path: ' .. filepath)
-                else
-                    print('File path not found.')
-                end
-              end
+              -- both defined in project.nix
+              commands["cwd to project"] = cwd_to_project
+              commands["cwd to file"] = cwd_to_file
 
               commands["paste image from clipboard"] = function()
                 img_paste_anything()
