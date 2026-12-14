@@ -15,6 +15,17 @@
          (string (string_content) @injection.content))
        (#gsub! @injection.language "^# ?" ""))
 
+      ; Same, but for a comment directly preceding a string anywhere else
+      ; (keyword arguments, call arguments, lists, ...). Example:
+      ;   f(script=
+      ;       # python
+      ;       """..."""
+      ;   )
+      ((comment) @injection.language
+       .
+       (string (string_content) @injection.content)
+       (#gsub! @injection.language "^# ?" ""))
+
       ; Inject language based on shebang on the first line of a multi-line string.
       ; Supports: #!lang  |  #!/path/to/lang  |  #!/usr/bin/env lang
       ; Example:
