@@ -59,6 +59,10 @@
                 shift
                 CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 exec "$ag_dir/claude/result/bin/safe-claude" "$@"
                 ;;
+              claude-imo)
+                shift
+                CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000 exec "$ag_dir/claude/result/bin/safe-claude-imo" "$@"
+                ;;
               opencode)
                 shift
                 exec "$ag_dir/opencode-nix/result/bin/safe-opencode" "$@"
