@@ -4,6 +4,8 @@
       ;extends
 
       ; Inject language based on # <lang> comment immediately before a string literal.
+      ; The content is everything between the quotes, interpolations included, so
+      ; f/t-strings ({x}) inject as one block instead of one snippet per fragment.
       ; Example:
       ;   # toml
       ;   """[section]
@@ -12,7 +14,12 @@
       ((comment) @injection.language
        .
        (expression_statement
-         (string (string_content) @injection.content))
+         (string
+           (string_start)
+           .
+           [(string_content) (interpolation)]+ @injection.content
+           .
+           (string_end)))
        (#gsub! @injection.language "^# ?" ""))
 
       ; Same, but for a comment directly preceding a string anywhere else
@@ -23,7 +30,28 @@
       ;   )
       ((comment) @injection.language
        .
-       (string (string_content) @injection.content)
+       (string
+         (string_start)
+         .
+         [(string_content) (interpolation)]+ @injection.content
+         .
+         (string_end))
+       (#gsub! @injection.language "^# ?" ""))
+
+      ; Same, but for a comment preceding a whole keyword argument. Example:
+      ;   f(
+      ;       # python
+      ;       script=rt"""..."""
+      ;   )
+      ((comment) @injection.language
+       .
+       (keyword_argument
+         value: (string
+           (string_start)
+           .
+           [(string_content) (interpolation)]+ @injection.content
+           .
+           (string_end)))
        (#gsub! @injection.language "^# ?" ""))
 
       ; Inject language based on shebang on the first line of a multi-line string.
