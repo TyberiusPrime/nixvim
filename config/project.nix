@@ -14,6 +14,7 @@
       ".hg",
       "code",
       "run.py",
+      "xinfile.py",
       "anysnake2.toml",
     }
 

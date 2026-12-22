@@ -88,6 +88,18 @@
       mode = "i";
       options.desc = "Toggle f-string";
     }
+    {
+      key = "<c-t>";
+      action = ":lua toggle_t_string()<cr>";
+      mode = "n";
+      options.desc = "Toggle t-string";
+    }
+    {
+      key = "<c-t>";
+      action = "<esc>:lua toggle_t_string()<cr>";
+      mode = "i";
+      options.desc = "Toggle t-string";
+    }
   ];
 
   extraConfigLua = ''
@@ -124,7 +136,10 @@
       end
     end, { force = true, all = false })
 
-    function toggle_f_string()
+    -- Toggle a string prefix letter ("f" or "t") on the string under the cursor.
+    -- f and t are mutually exclusive, so toggling one on a string that has the
+    -- other swaps them (f"" <-> t""). Other prefix letters (r, b, ...) are kept.
+    function toggle_string_prefix(letter)
     	local node = vim.treesitter.get_node()
 
     	-- Check if we're inside a string
@@ -140,24 +155,31 @@
     		return
     	end
 
-    	-- Get the start and end positions of the string
-    	local start_row, start_col, end_row, end_col = node:range()
+    	local start_row, start_col = node:range()
 
     	-- Inspect the string's actual prefix via its node text (position-independent).
     	-- Matches the leading letters before the opening quote, e.g. f"" / rf"" / "".
     	local node_text = vim.treesitter.get_node_text(node, 0)
-    	local prefix = node_text:match("^(%a*)['\"]") or ""
-    	local is_f_string = prefix:lower():find("f")
+    	local prefix = (node_text:match("^(%a*)['\"]") or ""):lower()
+    	local other = letter == "f" and "t" or "f"
 
-    	-- Toggle the f-string status
-    	if is_f_string then
-    		-- Remove the 'f'
-    		vim.api.nvim_buf_set_text(0, start_row, start_col, start_row, start_col + 1, { "" })
+    	local pos = prefix:find(letter, 1, true)
+    	local other_pos = prefix:find(other, 1, true)
+    	if pos then
+    		-- Remove the letter wherever it sits in the prefix (handles rf"" too)
+    		local col = start_col + pos - 1
+    		vim.api.nvim_buf_set_text(0, start_row, col, start_row, col + 1, { "" })
+    	elseif other_pos then
+    		-- Swap f <-> t
+    		local col = start_col + other_pos - 1
+    		vim.api.nvim_buf_set_text(0, start_row, col, start_row, col + 1, { letter })
     	else
-    		-- Add the 'f'
-    		vim.api.nvim_buf_set_text(0, start_row, start_col, start_row, start_col, { "f" })
+    		vim.api.nvim_buf_set_text(0, start_row, start_col, start_row, start_col, { letter })
     	end
     end
+
+    function toggle_f_string() toggle_string_prefix("f") end
+    function toggle_t_string() toggle_string_prefix("t") end
 
 
   '';
